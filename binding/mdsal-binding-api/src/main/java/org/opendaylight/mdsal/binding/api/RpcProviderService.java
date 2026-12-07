@@ -8,7 +8,6 @@
 package org.opendaylight.mdsal.binding.api;
 
 import com.google.common.collect.ClassToInstanceMap;
-import com.google.common.collect.ImmutableClassToInstanceMap;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
@@ -64,7 +63,7 @@ public interface RpcProviderService extends BindingService {
      *                                  duplicates
      */
     default @NonNull Registration registerRpcImplementations(final Collection<Rpc<?, ?>> implementations) {
-        return registerRpcImplementations(indexImplementations(implementations));
+        return registerRpcImplementations(RpcProviderServiceHelper.indexImplementations(implementations));
     }
 
     /**
@@ -80,7 +79,7 @@ public interface RpcProviderService extends BindingService {
      */
     default @NonNull Registration registerRpcImplementations(final Collection<Rpc<?, ?>> implementations,
             final Set<DataObjectIdentifier<?>> paths) {
-        return registerRpcImplementations(indexImplementations(implementations), paths);
+        return registerRpcImplementations(RpcProviderServiceHelper.indexImplementations(implementations), paths);
     }
 
     /**
@@ -110,14 +109,4 @@ public interface RpcProviderService extends BindingService {
     @Deprecated(since = "13.0.1")
     @NonNull Registration registerRpcImplementations(ClassToInstanceMap<Rpc<?, ?>> implementations,
         Set<DataObjectIdentifier<?>> paths);
-
-    @SuppressWarnings("unchecked")
-    private static @NonNull ImmutableClassToInstanceMap<Rpc<?, ?>> indexImplementations(
-            final Collection<Rpc<?, ?>> impls) {
-        final var builder = ImmutableClassToInstanceMap.<Rpc<?, ?>>builder();
-        for (var impl : impls) {
-            builder.put((Class<Rpc<?, ?>>) impl.implementedInterface(), impl);
-        }
-        return builder.build();
-    }
 }
