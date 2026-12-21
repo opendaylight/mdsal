@@ -100,7 +100,7 @@ Configuration and Installation
       config:update
 
     All configuration options:
-      * enabled <true/false> *(127.0.0.1 is used if not set)*
+      * enabled <true/false>
       * source-host <address> *(127.0.0.1 is used if not set)*
       * source-port <port> *(9999 is used if not set)*
       * reconnect-delay-millis <reconnect-delay> *(3000 is used if not set)*
@@ -118,6 +118,11 @@ Example deployment
 
 Running one ODL instance locally and one in Docker
 
+.. note::
+
+   This example requires a full OpenDaylight distribution. The NETCONF and RESTCONF
+   features used below are not part of an MD-SAL-only Karaf distribution.
+
 #. **Run local ODL**
     .. code-block::
 
@@ -126,12 +131,12 @@ Running one ODL instance locally and one in Docker
     Karaf Terminal - Start features
       - features-mdsal - core MDSAL features
       - odl-mdsal-replicate-netty - netty replicator
-      - odl-restconf-nb-bierman02 - we'll be using Postman to access datastore
-      - odl-netconf-clustered-topolog - we will change data of some netconf devices
+      - odl-restconf-nb - we'll be using Postman to access datastore
+      - odl-netconf-clustered-topology - we will change data of some netconf devices
 
       .. code-block::
 
-        feature:install features-mdsal odl-mdsal-replicate-netty odl-restconf-nb-bierman02 odl-netconf-clustered-topolog
+        feature:install features-mdsal odl-mdsal-replicate-netty odl-restconf-nb odl-netconf-clustered-topology
 
     Start Source
       .. code-block::
@@ -149,7 +154,7 @@ Running one ODL instance locally and one in Docker
     Start features in the Docker's Karaf Terminal
       .. code-block::
 
-        feature:install features-mdsal odl-mdsal-replicate-netty odl-restconf-nb-bierman02 odl-netconf-clustered-topolog
+        feature:install features-mdsal odl-mdsal-replicate-netty odl-restconf-nb odl-netconf-clustered-topology
 
     Start Sink - Let's say the Docker runs at 172.17.0.2 meaning it will find the local Source is at 172.17.0.1
       .. code-block::
@@ -165,7 +170,8 @@ Running one ODL instance locally and one in Docker
 
         .. code-block::
 
-          PUT http://localhost:8181/restconf/config/network-topology:network-topology/topology/topology-netconf/node/new-netconf-device
+          PUT http://localhost:8182/restconf/data/network-topology:network-topology/topology=topology-netconf/node=new-netconf-device
+          Content-Type: application/xml
 
       - Body
 
@@ -173,17 +179,22 @@ Running one ODL instance locally and one in Docker
 
           <node xmlns="urn:TBD:params:xml:ns:yang:network-topology">
             <node-id>new-netconf-device</node-id>
-            <host xmlns="urn:opendaylight:netconf-node-topology">127.0.0.1</host>
-            <port xmlns="urn:opendaylight:netconf-node-topology">16777</port>
-            <username xmlns="urn:opendaylight:netconf-node-topology">admin</username>
-            <password xmlns="urn:opendaylight:netconf-node-topology">admin</password>
-            <tcp-only xmlns="urn:opendaylight:netconf-node-topology">false</tcp-only>
-            <reconnect-on-changed-schema xmlns="urn:opendaylight:netconf-node-topology">false</reconnect-on-changed-schema>
-            <connection-timeout-millis xmlns="urn:opendaylight:netconf-node-topology">20000</connection-timeout-millis>
-            <max-connection-attempts xmlns="urn:opendaylight:netconf-node-topology">0</max-connection-attempts>
-            <between-attempts-timeout-millis xmlns="urn:opendaylight:netconf-node-topology">2000</between-attempts-timeout-millis>
-            <sleep-factor xmlns="urn:opendaylight:netconf-node-topology">1.5</sleep-factor>
-            <keepalive-delay xmlns="urn:opendaylight:netconf-node-topology">120</keepalive-delay>
+            <netconf-node xmlns="urn:opendaylight:netconf-node-topology">
+              <host>127.0.0.1</host>
+              <port>16777</port>
+              <login-password-unencrypted>
+                <username>admin</username>
+                <password>admin</password>
+              </login-password-unencrypted>
+              <tcp-only>false</tcp-only>
+              <reconnect-on-changed-schema>false</reconnect-on-changed-schema>
+              <connection-timeout-millis>20000</connection-timeout-millis>
+              <max-connection-attempts>0</max-connection-attempts>
+              <min-backoff-millis>2000</min-backoff-millis>
+              <max-backoff-millis>1800000</max-backoff-millis>
+              <backoff-multiplier>1.5</backoff-multiplier>
+              <keepalive-delay>120</keepalive-delay>
+            </netconf-node>
           </node>
 
     Get the data locally
@@ -191,11 +202,11 @@ Running one ODL instance locally and one in Docker
 
         .. code-block::
 
-          GET http://localhost:8181/restconf/config/network-topology:network-topology/
+          GET http://localhost:8182/restconf/data/network-topology:network-topology?content=config
 
     Get the data from the Docker. The change should be present there.
       - Header
 
         .. code-block::
 
-          GET http://172.17.0.2:8181/restconf/config/network-topology:network-topology/
+          GET http://172.17.0.2:8182/restconf/data/network-topology:network-topology?content=config
